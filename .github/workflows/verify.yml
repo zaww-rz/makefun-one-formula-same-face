@@ -1,0 +1,27 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run entry and check the gate
+        run: |
+          sudo mkdir -p /output && sudo chown "$USER" /output
+          python3 -P -s main.py
+          python3 - <<'EOF'
+          text = open("/output/entry.txt", encoding="utf-8").read()
+          assert text.strip(), "entry is blank"
+          assert 1 <= len(text) <= 1000, f"entry is {len(text)} chars, gate is 1-1000"
+          for part in ["FACE LOCK", "STYLE+LIGHT LOCK", "TEMPLATE",
+                       "THREE SCENES", "CHECK"]:
+              assert part in text, f"missing section: {part}"
+          print(f"OK: {len(text)} chars, all five sections present")
+          EOF
